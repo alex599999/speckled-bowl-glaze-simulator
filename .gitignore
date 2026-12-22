@@ -11,3 +11,6 @@ Saved/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Big pictures that Tools/BowlSim/surface/make.sh can make again
+Tools/BowlSim/surface/out/

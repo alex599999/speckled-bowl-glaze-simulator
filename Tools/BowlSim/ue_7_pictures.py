@@ -1,4 +1,4 @@
-"""Run inside Unreal (simulator stopped) to bring in the little library pictures, then run ue_5_logic.py again so the tiles use them.
+"""Run inside Unreal (simulator stopped) to bring in the little library pictures, then run ue_6_logic.py again so the tiles use them.
 
 glazes/pictures/<number>.png are pictures of OUR bowl taken in this simulator, one per line of glazes/glaze_looks.json. They are not the makers' photos.
 """

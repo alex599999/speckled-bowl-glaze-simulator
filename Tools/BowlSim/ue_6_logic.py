@@ -1,4 +1,4 @@
-"""Run inside Unreal after ue_4_viewer.py: fills the glaze library, and connects the library and the controls to the bowl."""
+"""Run inside Unreal after ue_4_viewer.py and ue_5_camera.py: fills the glaze library, and connects the library and the controls to the bowl."""
 import math, json
 D="/Game/BowlSim/Viewer"; UM="UMGEditor.WidgetBlueprintEditorSubsystem."; BT="BlueprintToolsets.BlueprintToolset."; DS="BlueprintToolsets.BlueprintDslToolset."
 EAL=unreal.EditorAssetLibrary; T=unreal.AssetToolsHelpers.get_asset_tools()
@@ -10,8 +10,9 @@ run=lambda m: math.log(1+m)/math.log(131)
 opa=lambda o: math.log(max(o,0.05)/0.05)/math.log(400)
 shi=lambda r: (0.6-r)/0.57
 # plain colours for playing with; not shop products (same table as ue_4_viewer.py)
-GLZ=dict(Pale=(0.40,0.415,0.405),White=(0.66,0.65,0.62),Honey=(0.42,0.22,0.055),Green=(0.30,0.42,0.31),Blue=(0.03,0.07,0.20),Brown=(0.055,0.022,0.012))
-CLY=dict(Tan=(0.50,0.435,0.355),OffWhite=(0.70,0.66,0.59),Red=(0.36,0.13,0.065),Dark=(0.075,0.058,0.05))
+GLZ=dict(Pale=(0.60,0.63,0.62),White=(0.80,0.78,0.74),Honey=(0.50,0.25,0.055),Green=(0.33,0.47,0.34),Blue=(0.025,0.065,0.22),Brown=(0.075,0.028,0.014))
+CLY=dict(Tan=(0.521,0.434,0.361),OffWhite=(0.76,0.70,0.63),Red=(0.27,0.115,0.070),Dark=(0.14,0.11,0.09))
+IRON=dict(Tan=1.0,OffWhite=0.08,Red=1.3,Dark=1.3)      # how strongly the clay toasts golden under thin glaze (as in glaze_looks.py)
 SL=["Inside","Outside","Runny","Opaque","Shine","Amount","Size","Bleed"]
 async def var(bp,n,t,default=None):
     o={"defaultValue":default} if default is not None else {}
@@ -21,15 +22,18 @@ async def write(bp,d):
     r=await call(DS+"Write",assetPath=bp,dsl=d,scope=""); return r
 
 # ---- the glaze lists: every number, colour and text the panel needs, kept as defaults of the panel itself
-TP=D+"/WBP_GlazeTile.WBP_GlazeTile"; TA=D+"/WBP_GlazeTile"
-SCA=[("ClayStain","stain"),("BreakAt","break_at"),("Mottle","mottle"),("PatternScale","pat"),("PatternStretch","stretch"),("FleckAmount","fleck_amount"),("FleckSize","fleck_size"),("FleckCell","fleck_cell"),
-     ("Fleck2Amount","fleck2_amount"),("Fleck2Size","fleck2_size"),("Fleck2Cell","fleck2_cell"),("Beads","bead"),("Crackle","crackle"),("Metal","metal")]
+TP=D+"/WBP_GlazeTile.WBP_GlazeTile"; TA=D+"/WBP_GlazeTile"; CAM=D+"/BP_BowlCamera"
+SCA=[("BreakAt","break_at"),("TwoDips","dips"),("GlazePepper","pepper"),("Mottle","mottle"),("PatternRate","rate"),("PatternStretch","stretch"),("PatternCrisp","crisp"),("StreakTiles","tiles"),
+     ("PatchOn","patch_on"),("PatchAt","patch_at"),("PatchSoft","patch_soft"),("PatchRate","patch_rate"),("PatchRough","patch_rough"),
+     ("FleckAmount","fleck_amount"),("FleckSize","fleck_size"),("FleckKind","fleck_kind"),("Fleck2Amount","fleck2_amount"),("Fleck2Size","fleck2_size"),("Fleck2Kind","fleck2_kind"),
+     ("Beads","bead"),("Crackle","crackle"),("Metal","metal"),("Rainbow","rainbow")]
+VEC=[("LowColour","low"),("HighColour","high"),("FleckColour","fleck"),("Fleck2Colour","fleck2"),("PatchColour","patch"),("PatternMix","mix"),("StreakMix","smix")]
 GS=["Inside","Outside","Runny","Opaque","Shine","Bleed"]; NN=len(GS)+len(SCA)
-COLS=["glaze","glaze_white","glaze_dark","thin","thin_white","thin_dark","low","high","fleck","fleck2","chip"]; NC=len(COLS)
+COLS=["glaze","glaze_white","glaze_dark","thin","thin_white","thin_dark"]+[k for _,k in VEC]+["chip"]; NC=len(COLS)
 nums=[]; cols=[]; titles=[]; abouts=[]; whys=[]; tags=[]; names=[]; dots=[]
 for g in LOOKS:
     nums+=[g["inside"],g["outside"],run(g["melt"]),opa(g["hide"]),shi(g["rough"]),g["bleed"]]+[g[k] for _,k in SCA]
-    cols+=[unreal.LinearColor(*g[k],1) for k in COLS]; mine=g["id"]=="my-bowl"
+    cols+=[unreal.LinearColor(*(list(g[k])+[1])[:4]) for k in COLS]; mine=g["id"]=="my-bowl"
     names.append("From photos" if mine else g["label"]); titles.append(g["label"] if mine else "%s %s %s"%(g["maker"],g["id"],g["label"])); abouts.append(g["about"]); whys.append(g["why"])
     dots.append("your bowl" if mine else g["id"]+"  "+"●"*g["grade"]); tags.append("|"+"|".join(g["tags"])+"| "+titles[-1]+" "+g["range"]+" "+" ".join(g["tags"]))
 have=str(await call(BT+"ListVariables",blueprint=ref(WP)))
@@ -53,7 +57,7 @@ txt=lambda e:"(`KismetTextLibrary.Conv_StringToText` %s)"%e
 def show(n,e,dec,unit): return '  (`TextBlock.SetText` (`self.V_%s`) (`KismetTextLibrary.Conv_StringToText` (`KismetStringLibrary.Concat_StrStr` (`KismetTextLibrary.Conv_TextToString` (`KismetTextLibrary.Conv_DoubleToText` %s :`MinimumFractionalDigits` %d :`MaximumFractionalDigits` %d)) "%s")))'%(n,e,dec,dec,unit)
 col=lambda c:"(struct :`R` %g :`G` %g :`B` %g :`A` 1.0)"%tuple(c)
 f=lambda x:repr(round(float(x),4))
-APPLY="\n".join(["(fn `Apply`",
+APPLY="\n".join(["(fn `Apply`","  (bind Cam (cast `%s` (`GameplayStatics.GetPlayerPawn` 0) :!pure true))"%CAM,"  (`%s.Stir` Cam)"%CAM,
  sca("CoatThickness",val("Inside")),sca("OutsideCoat",val("Outside")),
  sca("Melt","(- (`KismetMathLibrary.Exp` (* %s %s)) 1.0)"%(val("Runny"),f(math.log(131)))),
  sca("Opacity","(* 0.05 (`KismetMathLibrary.Exp` (* %s %s)))"%(val("Opaque"),f(math.log(400)))),
@@ -70,12 +74,12 @@ PICK="\n".join(["(fn `Pick`","  (params (Index :type Integer))","  (bind N (* In
  "  (if (and (>= (`self.Current`) 0) (> (`KismetArrayLibrary.Array_Length` (`self.Tiles`)) (`self.Current`)))","    (`Button.SetBackgroundColor` (`%s.B` %s) (struct :`R` 1.0 :`G` 1.0 :`B` 1.0 :`A` 1.0)))"%(TA,at("Tiles","(`self.Current`)")),
  "  (set `self.Current` Index)","  (`Button.SetBackgroundColor` (`%s.B` %s) (struct :`R` 0.62 :`G` 0.36 :`B` 0.20 :`A` 1.0))"%(TA,at("Tiles","Index"))]
  +[sca(p,at("Nums","(+ N %d)"%(len(GS)+i))) for i,(p,_) in enumerate(SCA)]
- +[vec(p,at("Cols","(+ C %d)"%COLS.index(k))) for p,k in (("LowColour","low"),("HighColour","high"),("FleckColour","fleck"),("Fleck2Colour","fleck2"))]
+ +[vec(p,at("Cols","(+ C %d)"%COLS.index(k))) for p,k in VEC]
  +["  (`Slider.SetValue` (`self.S_%s`) %s)"%(n,at("Nums","(+ N %d)"%i)) for i,n in enumerate(GS)]
  +["  (`TextBlock.SetText` (`self.I_%s`) %s)"%(w,txt(at(a,"Index"))) for w,a in (("Name","Titles"),("About","Abouts"),("Why","Whys"))]+["  (`self.Tint`))"])
 PLAIN="\n".join(["(fn `SetPlain`","  (params (Glaze :type `LinearColor Structure`))",
  "  (if (>= (`self.Current`) 0) (`Button.SetBackgroundColor` (`%s.B` %s) (struct :`R` 1.0 :`G` 1.0 :`B` 1.0 :`A` 1.0)))"%(TA,at("Tiles","(`self.Current`)")),
- "  (set `self.Current` -1)","  (set `self.GlazeCol` Glaze)","  (set `self.ThinCol` Glaze)"]+[sca(p,"0.0") for p in ("BreakAt","Mottle","FleckAmount","Fleck2Amount","Beads","Crackle","Metal")]+
+ "  (set `self.Current` -1)","  (set `self.GlazeCol` Glaze)","  (set `self.ThinCol` Glaze)"]+[sca(p,"0.0") for p in ("BreakAt","Mottle","PatchOn","FleckAmount","Fleck2Amount","Beads","Crackle","Metal","Rainbow")]+
  ['  (`TextBlock.SetText` (`self.I_Name`) "Your own colour")','  (`TextBlock.SetText` (`self.I_About`) "A plain colour, not a shop glaze.")','  (`TextBlock.SetText` (`self.I_Why`) "")',"  (`self.Apply`))"])
 FB=["Maker","Colour","Finish","Effect","Proof","Food"]
 KEEP="\n".join(["(fn `Keep`","  (params (Tag :type String) (Choice :type String))",      # one dropdown: "Any ..." lets everything through
@@ -101,12 +105,14 @@ EV=["(event `self.Construct`",
  "  (set `self.ClayCol` %s)"%col(CLY["Tan"]),"  (`self.Filter`)","  (`self.Pick` 0))"]
 EV+=["(event `self.S_%s.OnValueChanged` (`self.Apply`))"%n for n in SL]
 EV+=["(event `self.G_%s.OnClicked` (`self.SetPlain` %s))"%(n,col(c)) for n,c in GLZ.items()]
-EV+=["(event `self.C_%s.OnClicked` (set `self.ClayCol` %s) (set `self.ClayKind` %d) (`self.Tint`))"%(n,col(c),dict(Tan=0,Red=0,OffWhite=1,Dark=2)[n]) for n,c in CLY.items()]
+EV+=["(event `self.C_%s.OnClicked` (set `self.ClayCol` %s) (set `self.ClayKind` %d) (`MaterialInstanceDynamic.SetScalarParameterValue` (`self.BowlMat`) \"ClayStain\" %s) (`self.Tint`))"%(n,col(c),dict(Tan=0,Red=0,OffWhite=1,Dark=2)[n],f(IRON[n])) for n,c in CLY.items()]
 EV+=["(event `self.Search.OnTextChanged` (`self.Filter`))"]+["(event `self.F_%s.OnSelectionChanged` (`self.Filter`))"%n for n in FB]
 EV+=["(event `self.B_Clear.OnClicked`",'  (`EditableTextBox.SetText` (`self.Search`) "")']+["  (`ComboBoxString.SetSelectedIndex` (`self.F_%s`) 0)"%n for n in FB]+["  (`self.Filter`))"]
 EV+=["(event `self.B_Flip.OnClicked`","  (set `self.Flipped` (not (`self.Flipped`)))","  (if (`self.Flipped`)",
  "    (`Actor.K2_SetActorLocationAndRotation` :`self` (`self.BowlActor`) :`NewLocation` (0 0 30.2) :`NewRotation` (struct :`Roll` 180.0))","    (`TextBlock.SetText` (`self.T_Flip`) \"Turn it the right way up\")",
  "   (else (`Actor.K2_SetActorLocationAndRotation` :`self` (`self.BowlActor`) :`NewLocation` (0 0 0.05) :`NewRotation` (struct :`Roll` 0.0))","    (`TextBlock.SetText` (`self.T_Flip`) \"Turn the bowl over\"))))"]
+EV+=["(event `self.B_Photo.OnClicked`","  (bind Cam (cast `%s` (`GameplayStatics.GetPlayerPawn` 0) :!pure true))"%CAM,"  (`%s.SetPhoto` Cam (not (`%s.Photo` Cam)))"%(CAM,CAM),
+ "  (if (`%s.Photo` Cam) (`TextBlock.SetText` (`self.T_Photo`) \"Photo quality: on\") (else (`TextBlock.SetText` (`self.T_Photo`) \"Photo quality: off\"))))"%CAM]
 D3="(fn `OnMouseButtonDown` (return (`WidgetBlueprintLibrary.Handled`)))\n(fn `OnMouseWheel` (return (`WidgetBlueprintLibrary.Handled`)))"
 for d in (APPLY,TINT,PICK,PLAIN,KEEP,FILTER,D3,"\n".join(EV)): await write(WP,d)
 await write(TP,"(event `self.B.OnClicked` (`%s.Pick` (`self.Panel`) (`self.Index`)))"%(D+"/WBP_BowlPanel"))

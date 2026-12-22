@@ -100,20 +100,23 @@ async def swatches(pre,cols):
 run=lambda melt: math.log(1+melt)/math.log(131)
 opa=lambda o: math.log(o/0.05)/math.log(400)
 shi=lambda r: (0.6-r)/0.57
-GLZ=dict(Pale=(0.40,0.415,0.405),White=(0.66,0.65,0.62),Honey=(0.42,0.22,0.055),Green=(0.30,0.42,0.31),Blue=(0.03,0.07,0.20),Brown=(0.055,0.022,0.012))
-CLY=dict(Tan=(0.50,0.435,0.355),OffWhite=(0.70,0.66,0.59),Red=(0.36,0.13,0.065),Dark=(0.075,0.058,0.05))
+# plain colours: the colour a very thick layer would have. Clays: fired and unglazed. "Tan" is measured from the real bowl, off-white and dark from the makers' test clays, red is an estimate
+GLZ=dict(Pale=(0.60,0.63,0.62),White=(0.80,0.78,0.74),Honey=(0.50,0.25,0.055),Green=(0.33,0.47,0.34),Blue=(0.025,0.065,0.22),Brown=(0.075,0.028,0.014))
+CLY=dict(Tan=(0.521,0.434,0.361),OffWhite=(0.76,0.70,0.63),Red=(0.27,0.115,0.070),Dark=(0.14,0.11,0.09))
 TIPS=dict(G_Pale="Plain colour: pale grey-white",G_White="Plain colour: warm white",G_Honey="Plain colour: honey",G_Green="Plain colour: soft green",G_Blue="Plain colour: deep blue",G_Brown="Plain colour: iron brown",C_Tan="Sandy tan, like the real bowl",C_OffWhite="Off-white",C_Red="Red-brown",C_Dark="Dark brown")
 TIPS={k.replace("_",""):v for k,v in TIPS.items()}
 g0=LOOKS[0]; d=(g0["inside"],g0["outside"],run(g0["melt"]),opa(g0["hide"]),shi(g0["rough"]),1.0,1.0,g0["bleed"])
 await heading("H_Glaze","Glaze")
-await slider("Inside","Thickness inside",0.1,1.2,d[0]); await slider("Outside","Thickness outside",0.02,1.2,d[1]); await slider("Runny","Runniness in the kiln",0,1,d[2])
+await slider("Inside","Thickness inside",0.05,1.2,d[0]); await slider("Outside","Thickness outside",0.02,1.2,d[1]); await slider("Runny","Runniness in the kiln",0,1,d[2])
 await slider("Opaque","How much it hides the clay",0,1,d[3]); await slider("Shine","Shine",0,1,d[4])
 w,s=await text("L_Own",box,"Or a plain colour of your own",13); pad(s,0,4,0,0); await swatches("G",GLZ.items())
 await heading("H_Speck","Speckles")
 await slider("Amount","Amount",0,1.4,d[5]); await slider("Size","Size",0.4,2.5,d[6]); await slider("Bleed","Bleed into the glaze",0,2,d[7])
 await heading("H_Clay","Clay"); await swatches("C",CLY.items())
 w,s=await button("B_Flip",box,unreal.LinearColor(1,0.99,0.97,1),LINE,8,(12,7,12,7)); pad(s,0,14,0,0); w2,_=await text("T_Flip",w,"Turn the bowl over",13,var=True)
-w,s=await text("Note",box,"These are approximations. Glaze colours were read from the makers' own sample photos. Runniness, thickness and how much clay shows are estimates. Your clay and kiln would change the result.",11,False,SOFT,wrap=True); pad(s,0,14,0,0)
+w,s=await button("B_Photo",box,unreal.LinearColor(1,0.99,0.97,1),LINE,8,(12,7,12,7)); pad(s,0,8,0,0); w2,_=await text("T_Photo",w,"Photo quality: off",13,var=True)
+w.set_editor_property("tool_tip_text","Follows real light rays. The picture starts grainy and clears in about half a minute; moving the bowl goes back to the quick view until you let go.")
+w,s=await text("Note",box,"These are approximations. Glaze colours were matched to the makers' own sample photos. Thickness, runniness, shine and metal are estimates. Your clay and kiln would change the result.",11,False,SOFT,wrap=True); pad(s,0,14,0,0)
 h,s=await text("Hint",root,"Drag to turn the bowl. Scroll to zoom.",13,False,unreal.LinearColor(0.10,0.095,0.09,1))
 lay(s,0.5,1,0.5,1,(16,-54,400,30)); ld=s.get_editor_property("layout_data"); ld.set_editor_property("alignment",unreal.Vector2D(0.5,0)); s.set_editor_property("layout_data",ld); h.set_editor_property("justification",unreal.TextJustify.CENTER)
 
