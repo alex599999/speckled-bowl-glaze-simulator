@@ -1,0 +1,13 @@
+# Unreal rebuilds these by itself
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+*.xcworkspace
+*.xcodeproj
+
+# Mac and Python leftovers
+.DS_Store
+__pycache__/
+*.pyc
