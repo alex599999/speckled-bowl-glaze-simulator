@@ -9,7 +9,7 @@ A 3D model of a real speckled bowl in Unreal Engine 5.9. Pick any of 330 glazes 
 1. Install Unreal Engine 5.9.
 2. Open `MyProject.uproject`. The first time takes a few minutes while Unreal prepares the materials.
 3. Press Play. Search or filter the library on the left, drag to turn the bowl and scroll to zoom.
-4. For the most realistic picture, press **Photo quality** and keep still. It starts grainy and clears within about a minute, depending on the size of the window.
+4. For the most realistic picture, press **Photo quality** and keep still. The normal picture stays while the photo is made, then the photo fades in after a few seconds and keeps improving for up to half a minute, depending on the size of the window. It switches back to the normal picture as soon as you turn the bowl.
 
 It needs a graphics card with hardware ray tracing (on a Mac, an M3 or newer).
 

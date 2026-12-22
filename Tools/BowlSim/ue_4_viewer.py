@@ -1,6 +1,6 @@
 """Run inside Unreal: builds the glaze library (left), the control panel (right) and the small library tile they use.
 
-The glazes come from glazes/glaze_looks.json, written by glaze_looks.py. Every one is an approximation. ue_5_logic.py makes it all work.
+The glazes come from glazes/glaze_looks.json, written by glaze_looks.py. Every one is an approximation. ue_6_logic.py makes it all work.
 """
 import math, json
 D="/Game/BowlSim/Viewer"; UM="UMGEditor.WidgetBlueprintEditorSubsystem."; BT="BlueprintToolsets.BlueprintToolset."; DS="BlueprintToolsets.BlueprintDslToolset."
